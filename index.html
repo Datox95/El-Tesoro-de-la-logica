@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafío QR - La Luz Oculta</title>
+    <!-- Carga de fuentes de Google para un estilo "pergamino" --><link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+    <!-- Carga de Tailwind CSS para un diseño moderno y responsivo --><script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos generales del cuerpo */
+        body {
+            font-family: 'IM Fell English SC', serif; /* Fuente de estilo antiguo */
+            background-color: #f8f4ed; /* Color de fondo tipo pergamino claro */
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><text x="50%" y="50%" font-family="\'IM Fell English SC\', serif" font-size="200" fill="%23e0d8c9" text-anchor="middle" dominant-baseline="middle" transform="rotate(-15 500 500)">SECRETO</text></svg>');
+            background-size: cover;
+            background-attachment: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            color: #3e2723; /* Marrón oscuro para el texto principal */
+        }
+
+        /* Contenedor principal del juego, imitando el pergamino */
+        #game-container {
+            background-color: #fefce8; /* Un color crema más claro para el "pergamino" principal */
+            border: 4px solid #a1887f; /* Borde más oscuro como los pergaminos */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2), inset 0 0 15px rgba(255, 255, 255, 0.7);
+            border-radius: 10px;
+            padding: 40px;
+            max-width: 500px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Efecto de borde rasgado/antiguo */
+        #game-container::before, #game-container::after {
+            content: '';
+            position: absolute;
+            left: -10px;
+            right: -10px;
+            height: 20px;
+            background: #a1887f; /* Color del borde para el efecto */
+            filter: blur(2px);
+            z-index: 0;
+        }
+        #game-container::before { top: -10px; border-radius: 10px 10px 0 0; }
+        #game-container::after { bottom: -10px; border-radius: 0 0 10px 10px; }
+
+
+        h1, h2 {
+            font-family: 'Cinzel Decorative', serif; /* Fuente decorativa para títulos */
+            color: #5d4037; /* Marrón más oscuro para títulos */
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* Estilo para los interruptores (Toggle Switches) */
+        .toggle-container {
+            width: 80px;
+            height: 40px;
+            background-color: #d7ccc8; /* Gris beige (OFF) */
+            border-radius: 9999px; /* Píldora */
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+            border: 1px solid #bcaaa4;
+        }
+
+        .toggle-handle {
+            width: 36px;
+            height: 36px;
+            background-color: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s, background-color 0.3s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Estado ACTIVADO (ON) */
+        .toggle-container.on {
+            background-color: #8bc34a; /* Verde lima (ON) */
+        }
+
+        .toggle-container.on .toggle-handle {
+            transform: translateX(40px); /* Mover a la derecha */
+        }
+
+        /* Indicador LED Maestro */
+        #master-led {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 4px solid #ef5350; /* Rojo (Apagado) */
+            background-color: #ffcdd2;
+            transition: background-color 0.3s, border-color 0.3s, box-shadow 0.5s;
+        }
+
+        #master-led.active {
+            border-color: #66bb6a; /* Verde Encendido */
+            background-color: #a5d6a7;
+            box-shadow: 0 0 18px #66bb6a;
+        }
+
+        /* Botón de Comprobación */
+        #check-button {
+            background-color: #795548; /* Marrón oscuro */
+            color: #fff;
+            font-family: 'Cinzel Decorative', serif;
+            letter-spacing: 1.5px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            border: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        #check-button:hover {
+            background-color: #6d4c41; /* Marrón más oscuro al pasar el ratón */
+            transform: scale(1.03);
+        }
+        #check-button:active {
+            background-color: #5d4037;
+            transform: scale(0.98);
+        }
+
+        /* Área del Mensaje Secreto */
+        #secret-message-area {
+            border-color: #a1887f; /* Borde del pergamino */
+            background-color: #fff8e1; /* Fondo más claro para el mensaje */
+            color: #3e2723;
+            font-family: 'IM Fell English SC', serif;
+            text-shadow: 0.5px 0.5px 1px rgba(0,0,0,0.05);
+        }
+        #secret-message-area h2 {
+            color: #5d4037;
+        }
+        #secret-message-area p {
+            line-height: 1.6;
+        }
+
+        /* Estilo para las etiquetas de los interruptores */
+        .text-xl.font-semibold.text-gray-700 {
+            font-family: 'Cinzel Decorative', serif;
+            color: #5d4037;
+        }
+
+        /* Pequeñas estrellas de mapa del tesoro */
+        .star-decoration {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23a1887f"><path d="M12 .587l3.668 7.568 8.332 1.151-6.064 5.828 1.48 8.279L12 18.896l-7.416 3.917 1.48-8.279L.332 9.306l8.332-1.151L12 .587z"/></svg>');
+            background-size: contain;
+            background-repeat: no-repeat;
+            z-index: 2;
+        }
+        .star-top-left { top: 15px; left: 15px; }
+        .star-top-right { top: 15px; right: 15px; transform: scaleX(-1); }
+        .star-bottom-left { bottom: 15px; left: 15px; transform: scaleY(-1); }
+        .star-bottom-right { bottom: 15px; right: 15px; transform: scale(-1); }
+        
+        /* Estilo específico para el número grande */
+        .gran-numero {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 8rem; /* Tamaño muy grande */
+            font-weight: 700; /* Bold */
+            color: #5d4037; /* Marrón de título */
+            text-shadow: 4px 4px 6px rgba(0,0,0,0.1);
+            line-height: 0.9;
+            margin-bottom: 0.5rem;
+        }
+
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+
+    <div id="game-container" class="w-full max-w-md p-8 bg-white shadow-2xl rounded-xl text-center transition-all duration-500 relative">
+        <!-- Decoraciones de estrella --><div class="star-decoration star-top-left"></div>
+        <div class="star-decoration star-top-right"></div>
+        <div class="star-decoration star-bottom-left"></div>
+        <div class="star-decoration star-bottom-right"></div>
+
+        <!-- Título y Reglas del Juego --><h1 class="text-4xl font-extrabold text-teal-800 mb-6 border-b-2 border-amber-800 pb-3">SELLO MÍSTICO: El Tesoro de la Lógica</h1>
+        <p class="text-lg text-gray-700 mb-6 font-medium">
+            ¡Descifra la lógica de este antiguo artefacto! Cuatro símbolos controlan una cerradura mística. Descubre la combinación correcta para revelar el camino.
+        </p>
+        
+        <!-- Bloque del LED Maestro --><div class="flex flex-col items-center justify-center p-4 mb-8 bg-gray-100 rounded-lg border border-gray-300 shadow-inner">
+            <p class="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wider font-sans">Cerradura Maestra</p>
+            <div id="master-led"></div>
+        </div>
+
+        <!-- Área de Juego: Interruptores --><div id="game-area">
+            <div class="space-y-6">
+                <!-- Interruptor 1 --><div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg shadow-inner">
+                    <span class="text-xl font-semibold text-gray-700">Símbolo A</span>
+                    <div id="toggle-1" class="toggle-container" onclick="toggleSwitch(1)">
+                        <div class="toggle-handle"></div>
+                    </div>
+                </div>
+
+                <!-- Interruptor 2 --><div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg shadow-inner">
+                    <span class="text-xl font-semibold text-gray-700">Símbolo B</span>
+                    <div id="toggle-2" class="toggle-container" onclick="toggleSwitch(2)">
+                        <div class="toggle-handle"></div>
+                    </div>
+                </div>
+
+                <!-- Interruptor 3 --><div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg shadow-inner">
+                    <span class="text-xl font-semibold text-gray-700">Símbolo C</span>
+                    <div id="toggle-3" class="toggle-container" onclick="toggleSwitch(3)">
+                        <div class="toggle-handle"></div>
+                    </div>
+                </div>
+
+                <!-- Interruptor 4 --><div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg shadow-inner">
+                    <span class="text-xl font-semibold text-gray-700">Símbolo D</span>
+                    <div id="toggle-4" class="toggle-container" onclick="toggleSwitch(4)">
+                        <div class="toggle-handle"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Botón de Comprobación --><button id="check-button"
+                    onclick="checkCombination()"
+                    class="w-full mt-8 py-4 text-white font-bold text-xl uppercase tracking-wider
+                           rounded-xl shadow-lg hover:shadow-xl transform hover:scale-[1.02]
+                           transition duration-150 ease-in-out">
+                ¡Descifrar!
+            </button>
+        </div>
+
+        <!-- Área del Mensaje Secreto (Inicialmente oculta) --><div id="secret-message-area" class="mt-10 p-6 border-4 border-dashed rounded-xl hidden transition-all duration-500 transform scale-90">
+            <h2 class="text-3xl font-bold mb-4">¡CÓDIGO SECRETO DESBLOQUEADO!</h2>
+            <div id="final-message" class="text-xl font-medium whitespace-pre-line text-center">
+                
+                <!-- El GRAN NÚMERO 9 -->
+                <p class="gran-numero">9</p>
+
+                <!-- El Mensaje de Pista -->
+                <p class="text-lg font-medium mt-4 pt-4 border-t-2 border-amber-800 text-red-700">
+                    Espera! no abre? observa bien cada pergamino tienen un numero pequeño cada uno, ese es el orden consecutivamente, de arriba hacia abajo
+                </p>
+
+            </div>
+        </div>
+
+        <!-- Mensaje de Estado (Feedback rápido) --><p id="status-message" class="mt-6 text-red-600 font-semibold hidden"></p>
+    </div>
+
+    <script>
+        // --- Lógica del Juego ---
+        
+        // REGLA SECRETA: La cerradura se abre si la suma de los valores de los interruptores ON es exactamente 5.
+        // Valores secretos (Binario): A=1, B=2, C=4, D=8
+        const SWITCH_WEIGHTS = { 1: 1, 2: 2, 3: 4, 4: 8 }; 
+        const WINNING_SUM = 5; // Combinación para 5: A(1) + C(4) = 5.
+
+        // Estado actual de los interruptores: {1: false, 2: false, 3: false, 4: false}
+        let currentStates = { 1: false, 2: false, 3: false, 4: false };
+        let isGameComplete = false;
+
+        // --- Elementos del DOM ---
+        const masterLed = document.getElementById('master-led');
+        const toggleContainers = {
+            1: document.getElementById('toggle-1'),
+            2: document.getElementById('toggle-2'),
+            3: document.getElementById('toggle-3'),
+            4: document.getElementById('toggle-4'),
+        };
+        const gameArea = document.getElementById('game-area');
+        const secretMessageArea = document.getElementById('secret-message-area');
+        const statusMessageElement = document.getElementById('status-message');
+
+        /**
+         * Alterna el estado de un interruptor y actualiza su apariencia.
+         * @param {number} switchId - ID del interruptor (1, 2, 3 o 4).
+         */
+        function toggleSwitch(switchId) {
+            if (isGameComplete) return;
+
+            // Invertir el estado
+            currentStates[switchId] = !currentStates[switchId];
+
+            // Actualizar clase CSS del contenedor (para el fondo y el handle)
+            const container = toggleContainers[switchId];
+            if (currentStates[switchId]) {
+                container.classList.add('on');
+            } else {
+                container.classList.remove('on');
+            }
+            
+            // Limpiar cualquier mensaje de estado anterior
+            statusMessageElement.classList.add('hidden');
+            
+            // Revisa inmediatamente el estado de la Cerradura Maestra (feedback continuo)
+            updateMasterLockStatus();
+        }
+
+        /**
+         * Revisa el estado actual de los interruptores contra la regla secreta 
+         * y actualiza el LED Maestro en tiempo real (lógica ponderada).
+         */
+        function updateMasterLockStatus() {
+            // Calcular la suma ponderada de los interruptores activados
+            let weightedSum = 0;
+            for (const id in currentStates) {
+                if (currentStates[id]) {
+                    // Suma el valor secreto del interruptor
+                    weightedSum += SWITCH_WEIGHTS[id]; 
+                }
+            }
+            
+            if (weightedSum === WINNING_SUM) {
+                masterLed.classList.add('active');
+            } else {
+                masterLed.classList.remove('active');
+            }
+        }
+        
+        /**
+         * Comprueba la combinación final. Solo permite la apertura si el LED Maestro está activo.
+         */
+        function checkCombination() {
+            if (isGameComplete) return;
+            
+            // Revisa la suma actual (debería ser 7 para que el LED esté encendido)
+            let currentWeightedSum = 0;
+            for (const id in currentStates) {
+                if (currentStates[id]) {
+                    currentWeightedSum += SWITCH_WEIGHTS[id];
+                }
+            }
+
+            if (currentWeightedSum === WINNING_SUM) {
+                // Éxito: Abrir Cerradura
+                isGameComplete = true;
+                showSuccessMessage();
+            } else {
+                // Fallo: Sin pistas, solo un mensaje de ánimo
+                showStatus(`El mecanismo aún no está alineado. La Cerradura Maestra (LED) debe estar verde para la apertura. ¡Sigue probando combinaciones!`, 'text-red-600');
+            }
+        }
+
+        /**
+         * Muestra un mensaje de estado temporal o feedback.
+         * @param {string} message - El mensaje principal.
+         * @param {string} colorClass - Clase CSS para el color del texto.
+         */
+        function showStatus(message, colorClass) {
+            statusMessageElement.innerHTML = `<span class="${colorClass} font-bold">${message}</span>`;
+            statusMessageElement.classList.remove('hidden');
+        }
+
+        /**
+         * Finaliza el juego y revela el mensaje.
+         */
+        function showSuccessMessage() {
+            // Deshabilitar interruptores
+            Object.values(toggleContainers).forEach(container => container.onclick = null);
+            document.getElementById('check-button').disabled = true;
+            document.getElementById('check-button').textContent = "¡Cerradura Abierta!";
+            
+            showStatus('¡Éxito! Cerradura Desbloqueada.', 'text-green-700');
+
+            // Ocultar área de juego y mostrar el mensaje secreto
+            gameArea.classList.add('opacity-0', 'scale-95');
+            setTimeout(() => {
+                gameArea.classList.add('hidden');
+                secretMessageArea.classList.remove('hidden');
+                secretMessageArea.classList.add('scale-100');
+            }, 500);
+        }
+
+        // Inicialización: Asegurarse de que el DOM esté actualizado.
+        window.onload = () => {
+             // Revisa el estado inicial (todos OFF)
+             updateMasterLockStatus();
+        };
+
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
